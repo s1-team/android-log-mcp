@@ -108,7 +108,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ matrix.api }}-${{ matrix.target }}-x86_64-v1
+          key: avd-${{ matrix.api }}-${{ matrix.target }}-x86_64-v2
       - name: Create the AVD and its boot snapshot
         if: steps.avd.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2

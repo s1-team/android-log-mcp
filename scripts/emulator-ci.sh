@@ -60,6 +60,8 @@ prepare() {
   [ "${d#-}" -le 2 ] || { echo "FAIL device clock not synced to host time (${d}s)"; return 1; }
   # the snapshot also carries old log lines: start from empty buffers
   "$ADB" -s "$SERIAL" logcat -b all -c || true
+  # cached AVD userdata may still hold logtest signed with a different debug keystore
+  "$ADB" -s "$SERIAL" uninstall com.example.logtest || true
   "$ADB" -s "$SERIAL" install -r -t "$APK"
 }
 
