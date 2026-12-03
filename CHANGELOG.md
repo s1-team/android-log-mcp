@@ -6,9 +6,15 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-03
+
+Highlights: After a `logcat_search` with `after` and `wait_ms>0` that entered the wait loop, the response header includes `waited_ms` as the elapsed wait time in milliseconds (not the requested `wait_ms` budget), on both the empty-after-wait path and the success path ([#290](https://github.com/s1-team/android-log-mcp/pull/290)). One call is still capped at 25000 ms. This cut also includes the emulator CI fix from [#289](https://github.com/s1-team/android-log-mcp/pull/289) (not a user-facing product change). Details: [validation/0.13.0/README.md](validation/0.13.0/README.md).
+
+Platform status: Windows and macOS are covered by CI only (unit tests with the fake adb); they were not tested with a real or emulator-attached adb for this release and are **unverified**. The emulator checks are summarised in [validation/0.13.0/README.md](validation/0.13.0/README.md).
+
 ### Changed
 
-- After a `logcat_search` with `after` and `wait_ms>0` that entered the wait loop, the response header includes `waited_ms` as the elapsed wait time in milliseconds (not the requested `wait_ms` budget), on both the empty-after-wait path and the success path. One call is still capped at 25000 ms; to wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present.
+- After a `logcat_search` with `after` and `wait_ms>0` that entered the wait loop, the response header includes `waited_ms` as the elapsed wait time in milliseconds (not the requested `wait_ms` budget), on both the empty-after-wait path and the success path. One call is still capped at 25000 ms; to wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present ([#290](https://github.com/s1-team/android-log-mcp/pull/290)).
 
 ## [0.12.1] - 2026-10-30
 
@@ -445,7 +451,8 @@ Upgrade notes are in the **Breaking** entries below.
 - First release: an MCP stdio server giving AI agents read-only access to Android logcat, with background recording of every connected device, the tools `logcat_status`, `logcat_search` (Android Studio filter syntax with strict errors), `logcat_crashes` and `logcat_app_launches`, and the `call` debug subcommand.
 - npm packaging: a Node launcher plus per-platform binary packages (linux / darwin / win32 × x64 / arm64), CI and release workflows.
 
-[Unreleased]: https://github.com/s1-team/android-log-mcp/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/s1-team/android-log-mcp/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/s1-team/android-log-mcp/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/s1-team/android-log-mcp/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/s1crab/android-log-mcp/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/s1crab/android-log-mcp/compare/v0.10.1...v0.11.0
