@@ -73,8 +73,8 @@ Recorded 2026-10-11 on the dev box: linux/amd64, Intel Xeon, 8 vCPUs shared with
 
 | Scenario | Bytes | ≈ tokens |
 |---|---:|---:|
-| `initialize` (instructions) | 1,068 | 267 |
-| `tools/list` (5 tools; was 9,763 with 4, `logcat_export` added in #172) | 13,730 | 3,432 |
+| `initialize` (instructions) | 1,419 | 355 |
+| `tools/list` (5 tools; was 9,763 with 4, `logcat_export` added in #172) | 14,059 | 3,515 |
 | `logcat_export {}` (response only; the file is not in it) | 523 | 130 |
 | `logcat_status {}` | 567 | 141 |
 | `logcat_status {package}` | 1,155 | 288 |

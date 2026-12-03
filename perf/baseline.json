@@ -381,7 +381,7 @@
       "desc": "logcat_crashes {\"package\":\"com.example.logtest\"} on the API 29 fixture (\u2248 536 tokens)"
     },
     "out.initialize.bytes": {
-      "value": 1279,
+      "value": 1419,
       "unit": "bytes",
       "kind": "exact",
       "desc": "initialize result (server info + instructions)"
@@ -465,7 +465,7 @@
       "desc": "logcat_status {\"package\":\"com.example.logtest\"} on the API 29 fixture (\u2248 382 tokens)"
     },
     "out.tools_list.bytes": {
-      "value": 13719,
+      "value": 14059,
       "unit": "bytes",
       "kind": "exact",
       "desc": "tools/list result (5 tool definitions)"

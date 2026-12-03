@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Changed
+
+- After a `logcat_search` with `after` and `wait_ms>0` that entered the wait loop, the response header includes `waited_ms` as the elapsed wait time in milliseconds (not the requested `wait_ms` budget), on both the empty-after-wait path and the success path. One call is still capped at 25000 ms; to wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present.
+
 ## [0.12.1] - 2026-10-30
 
 Patch: Windows leftover `service.sock` / bind `WSAEINVAL` recovery after a force-killed hung service ([#285](https://github.com/s1-team/android-log-mcp/issues/285) / [#286](https://github.com/s1-team/android-log-mcp/pull/286)). This cut targets **Windows AF_UNIX startup recovery**; CI `windows-latest` includes `TestListenRecoversLeftoverSocket`. Windows and macOS with a real or emulator-attached adb remain **unverified**. No adb / ingest path change; Linux emulator e2e was not re-dispatched (does not exercise AF_UNIX sock recovery). Details: [validation/0.12.1/README.md](validation/0.12.1/README.md).

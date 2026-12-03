@@ -86,7 +86,7 @@ func toolDefs() []toolDef {
 				"Examples:\n  tag=:OkHttp tag=:MyRepo level:debug\n  is:crash | tag~:\"^am_(anr|crash)$\"\n" +
 				"`package` is one or more EXACT application ids (JSON array preferred, cap 20; a single string or comma-separated ids also work), ORed; each covers all its processes (the filter's package: is a substring match and does not get crash counts).\n" +
 				"Response (fmt=1): `ok`/`empty`/`error` + key=value header (matched, exact, shown, range, ...); rows `HH:MM:SS.mmm L pid/tid process tag: message` (`| ` continues, `^ rep=N` repeats). Every cut is `truncated ... next: <params>`; `hint`/`error` lines end in `next:`, directly executable. See docs/reference.md.\n" +
-				"Paging: `newer: after=...` and (when cut) `next: before=...`. To wait for new lines, pass `after` plus `wait_ms` (max 25000).\n" +
+				"Paging: `newer: after=...` and (when cut) `next: before=...`. To wait for new lines, pass `after` plus `wait_ms` (one call is capped at 25000 ms). To wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present.\n" +
 				"`note code=backfill` (the first call starts recording and backfills, up to 10 s): results may be incomplete, call again.\n" +
 				"Java stacks keep their first 3 frames; stack=\"full\" shows every frame.\n" +
 				"Times are device time. After a device clock jump, a `clock_jumps=N splitting=S ... next: after=...` line appears when it splits the matches; with no from/to the newest lines by arrival are shown.",
@@ -104,7 +104,7 @@ func toolDefs() []toolDef {
 "context":{"type":"integer","minimum":0,"maximum":20,"default":0,"description":"Also show N lines before/after each match from the same process (grep -C)."},
 "before":{"type":"string","description":"Cursor: return matches older than this (from a previous response)."},
 "after":{"type":"string","description":"Cursor: return matches newer than this (from a previous response or logcat_status)."},
-"wait_ms":{"type":"integer","minimum":0,"maximum":25000,"default":0,"description":"With ` + "`after`" + `: block up to this long until at least one new match arrives."},
+"wait_ms":{"type":"integer","minimum":0,"maximum":25000,"default":0,"description":"With ` + "`after`" + `: block up to this long (one call is capped at 25000 ms) until at least one new match arrives. The response header ` + "`waited_ms`" + ` is the elapsed wait, not this budget. To wait longer, repeat the call with the same ` + "`after`" + ` cursor and ` + "`wait_ms`" + `, following ` + "`next:`" + ` when present."},
 "verbose":{"type":"boolean","default":false,"description":"Also print host_now, tz, the column legend, all clock jumps, shared-uid packages."}
 },"additionalProperties":false}`,
 		},
