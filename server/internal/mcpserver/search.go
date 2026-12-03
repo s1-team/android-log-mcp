@@ -542,8 +542,10 @@ func (t *Tools) search(ctx context.Context, a searchArgs) (out string, err error
 	if a.After != "" {
 		res := q.scan(a.Limit, false)
 		waited := false
+		var waitedMs int
 		if len(res.matches) == 0 && a.WaitMs > 0 {
-			deadline := time.Now().Add(time.Duration(a.WaitMs) * time.Millisecond)
+			start := time.Now()
+			deadline := start.Add(time.Duration(a.WaitMs) * time.Millisecond)
 			for len(res.matches) == 0 && time.Now().Before(deadline) && ctx.Err() == nil {
 				waited = true
 				if !d.Store.Wait(ctx, max(q.afterSeq, res.upper-1), time.Until(deadline)) {
@@ -553,11 +555,14 @@ func (t *Tools) search(ctx context.Context, a searchArgs) (out string, err error
 				q.ectx.Now = d.Now()
 				res = q.scan(a.Limit, false)
 			}
+			if waited {
+				waitedMs = int(time.Since(start).Milliseconds())
+			}
 		}
-		return t.renderLines(q, res, a, false, waited), nil
+		return t.renderLines(q, res, a, false, waited, waitedMs), nil
 	}
 	res := q.scan(a.Limit, true)
-	return t.renderLines(q, res, a, true, false), nil
+	return t.renderLines(q, res, a, true, false, 0), nil
 }
 
 // head is the first line of a search response (#85 P1): ok|empty, then
@@ -834,7 +839,7 @@ func summaryHead(res *scanResult) string {
 	return s[:cutAt(s, headCap)] + "\n"
 }
 
-func (t *Tools) renderLines(q *query, res *scanResult, a searchArgs, desc, waited bool) string {
+func (t *Tools) renderLines(q *query, res *scanResult, a searchArgs, desc, waited bool, waitedMs int) string {
 	var b strings.Builder
 	// choose shown matches within the output budget
 	short := a.Stack != "full"
@@ -941,15 +946,15 @@ func (t *Tools) renderLines(q *query, res *scanResult, a searchArgs, desc, waite
 			extra = append(extra, "range", isoNs(st.OldestNs, q.loc)+"/"+isoNs(st.NewestNs, q.loc))
 		}
 		extra = append(extra, "order", order)
-		if waited {
-			extra = append(extra, "waited_ms", a.WaitMs)
-		}
 	} else {
 		lo, hi := sel[0].TimeNs, sel[0].TimeNs
 		for _, r := range sel {
 			lo, hi = min(lo, r.TimeNs), max(hi, r.TimeNs)
 		}
 		extra = append(extra, "shown", len(sel), "order", order, "range", isoNs(lo, q.loc)+"/"+isoNs(hi, q.loc))
+	}
+	if waited {
+		extra = append(extra, "waited_ms", waitedMs)
 	}
 	b.WriteString(t.head(q, word, "lines", extra...))
 	if q.filterUsed || q.verbose {

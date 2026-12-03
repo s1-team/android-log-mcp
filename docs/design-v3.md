@@ -121,7 +121,7 @@ Examples:
   is:crash | tag~:"^am_(anr|crash)$"
   message~:"Displayed com\.foo" -tag:chatty
 Invalid filters return an error with the position and a fix; nothing is guessed. The response echoes how the filter was interpreted — check it.
-Paging: response gives `before`/`after` cursors. To wait for new lines (e.g. while the user reproduces), pass `after` plus `wait_ms` (≤25000).
+Paging: response gives `before`/`after` cursors. To wait for new lines (e.g. while the user reproduces), pass `after` plus `wait_ms` (one call is capped at 25000 ms). To wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present. After a wait, the header's `waited_ms` is the elapsed wait time, not the requested budget.
 Use view="summary" first for broad or unknown time ranges (counts by level/tag/package, top repeated messages).
 ```
 
@@ -143,7 +143,7 @@ Use view="summary" first for broad or unknown time ranges (counts by level/tag/p
     "context":   {"type": "integer", "minimum": 0, "maximum": 20, "default": 0, "description": "Also show N lines before/after each match from the same process (like grep -C)."},
     "before":    {"type": "string", "description": "Cursor: return matches older than this (from a previous response)."},
     "after":     {"type": "string", "description": "Cursor: return matches newer than this (from a previous response or logcat_status)."},
-    "wait_ms":   {"type": "integer", "minimum": 0, "maximum": 25000, "default": 0, "description": "With `after`: block up to this long until at least one new match arrives."}
+    "wait_ms":   {"type": "integer", "minimum": 0, "maximum": 25000, "default": 0, "description": "With `after`: block up to this long (one call is capped at 25000 ms) until at least one new match arrives. The response header `waited_ms` is the elapsed wait, not this budget. To wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present."}
   },
   "additionalProperties": false
 }
@@ -326,7 +326,7 @@ caveats: onX "returned" times are when the callback finished (event logged after
 ```
 Android logcat recorder. Logs from every connected device are captured continuously in the background and kept across sessions; nothing to start/stop/clear.
 Typical flows: crashes/ANRs → logcat_crashes. Startup time → logcat_app_launches. Anything else → logcat_search (use view="summary" first for wide ranges).
-To capture a reproduction: logcat_status → take `cursor` → user reproduces → logcat_search(after=cursor, wait_ms=20000).
+To capture a reproduction: logcat_status → take `cursor` → user reproduces → logcat_search(after=cursor, wait_ms=20000). One call is capped at 25000 ms; to wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present.
 All times are device-local; responses state the device timezone.
 ```
 
@@ -409,7 +409,7 @@ Every error is returned with `isError: true`; the text has three parts: the prob
 | Time cannot be parsed | `from="yesterday 3pm" not understood. Use "2026-10-10 15:00:00", "15:00:00", ISO-8601, or a duration like "30m".` |
 | Time window before the start of the history | Returned normally, with a note in the header: `note: history starts 2026-10-09 17:58:10; earlier logs were not recorded (device buffer had rolled over).` |
 | Cursor no longer valid (device rebooted or data pruned) | `cursor refers to boot 9f2a which has been pruned/replaced; showing from oldest available instead.` (this is a note; only a malformed cursor is an error) |
-| `wait_ms` timed out | Not an error: `no new matches within 20000 ms; call again with the same after cursor to keep waiting.` |
+| `wait_ms` timed out | Not an error: the header includes `waited_ms` as the elapsed wait (not the requested budget). Follow `next:` and repeat the call with the same `after` cursor and `wait_ms`. One call is capped at 25000 ms. |
 | Output budget exhausted | See the truncation tail in 2.2: the remaining count, the cursor, suggestions to narrow the range |
 | Recording gap | Note in the header of the affected time range: `gap: 22:10:04–22:10:19 (device disconnected)` |
 
@@ -438,7 +438,7 @@ Every error is returned with `isError: true`; the text has three parts: the prob
 **E. Reproducing live** (2 calls)
 1. `logcat_status()` to get the `cursor`.
 2. Ask the user to reproduce.
-3. `logcat_search(after=cursor, package="com.foo", wait_ms=20000)`. If no new logs arrived, call again with the same cursor.
+3. `logcat_search(after=cursor, package="com.foo", wait_ms=20000)`. If no new logs arrived, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present. One call is capped at 25000 ms.
 4. Alternatively, after the reproduction call `logcat_crashes(package="com.foo", from=<the time from the previous step>)` directly.
 
 ---
@@ -458,7 +458,7 @@ Every error is returned with `isError: true`; the text has three parts: the prob
   - Per-line caps (2,000 chars, 8,000 for a full stack) apply to every query; the cut marker says so (`…[+N chars; lines are cut at 2,000 chars in every query, narrowing does not show more]`).
   - Declaring `anthropic/maxResultSizeChars` for Claude Code could be considered; whether it is worth it is **[unknown]**.
 - **Match counts (issue #20).** `logcat_search` stops counting 100 ms after its page (`limit`) is full. The total is then a lower bound, and the text says which span was counted and how to get an exact count: `matched ≥14,043 lines (counted the newest 21 min only, since 23:32:09; older history not counted — narrow with from/to, e.g. from="1h", for an exact count)`. Without a filter or time window, the exact total comes from the store's record range (`Store.Count`: the in-memory window plus the per-block line counts of the segment index), without decoding records. (Superseded by `fmt=1` (#85): there is no `count:` line; the header carries `matched=N exact=0|1`, with `counted_from` / `counted_to` when the count is a lower bound.) Every lines response had one machine-readable line, `count: total=N count_exact=true|false [counted_from|counted_to="<device-local time>"]`, so agents need not parse the prose. The top-tags line says when it covers only the counted matches (or only the page). These fields are a text line rather than MCP `structuredContent`, because Claude Code passes only `structuredContent` to the model when both are present, which would drop the log lines (see §7 Q2).
-- **Timeouts**: only `wait_ms` blocks, at most 25 seconds. Other queries aim to return within 1 second (in-memory index plus segment scan). A cold query that scans a large stretch of history returns the part already scanned with `continue: before=<cursor>` and does not block for long.
+- **Timeouts**: only `wait_ms` blocks, and one call is capped at 25000 ms (25 seconds). To wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present. Other queries aim to return within 1 second (in-memory index plus segment scan). A cold query that scans a large stretch of history returns the part already scanned with `continue: before=<cursor>` and does not block for long.
 - **Time zone**:
   - All output uses device-local time, with `tz <IANA> (+hh:mm)` in the header. The zone comes from `getprop persist.sys.timezone`; the exact command **[needs a real device]**.
   - Absolute input times are also interpreted as device-local; an ISO time with an offset is converted by that offset.

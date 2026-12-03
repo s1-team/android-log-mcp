@@ -80,7 +80,7 @@ Paths for every OS, Codex and `claude mcp add` variants, and why B is better on 
 | `logcat_app_launches` | Launch timeline (COLD / WARM / HOT) with TTID / TTFD |
 | `logcat_export` | Write the matching lines to a `.txt` file for a human (not redacted unless `redact=true`; not read-only); returns the path and counts |
 
-All times in `from` / `to` / `age:` are **device time**; output is in the device's time zone. Parameters, time semantics, the `package` parameter and several devices: [docs/tools.md](docs/tools.md). Reproducing a bug: call `logcat_status` for a `cursor`, let the user reproduce, then `logcat_search(after=cursor, wait_ms=20000)`. `cursor` is the newest stored line at the time of the call; `after=cursor` is exclusive (only lines stored after it) and `before=cursor` pages older (only lines before it).
+All times in `from` / `to` / `age:` are **device time**; output is in the device's time zone. Parameters, time semantics, the `package` parameter and several devices: [docs/tools.md](docs/tools.md). Reproducing a bug: call `logcat_status` for a `cursor`, let the user reproduce, then `logcat_search(after=cursor, wait_ms=20000)`. One call is capped at 25000 ms; to wait longer, repeat the call with the same `after` cursor and `wait_ms`, following `next:` when present. `cursor` is the newest stored line at the time of the call; `after=cursor` is exclusive (only lines stored after it) and `before=cursor` pages older (only lines before it).
 
 ### Filter syntax
 

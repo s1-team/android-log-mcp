@@ -22,7 +22,7 @@ var Version = "0.12.1" // overridden at build time: -ldflags "-X main.version=..
 
 const instructions = `Android logcat recorder. Recording starts on use: the first log tool call for a device starts recording it and backfills what is still in the device's log buffer (the call waits up to 10 s for that). Each device stops recording after a while without calls; stored logs stay queryable across sessions.
 Typical flows: a log file for a human to read → logcat_export (written as recorded unless redact=true). Crashes/ANRs → logcat_crashes. Startup time → logcat_app_launches. Anything else → logcat_search (use view="summary" first for wide ranges).
-To capture a reproduction: logcat_status → take ` + "`cursor`" + ` → user reproduces → logcat_search(after=cursor, wait_ms=20000). If logcat_status says "backfill in progress", call logcat_status again before using a cursor.
+To capture a reproduction: logcat_status → take ` + "`cursor`" + ` → user reproduces → logcat_search(after=cursor, wait_ms=20000). One call is capped at 25000 ms; to wait longer, repeat the call with the same ` + "`after`" + ` cursor and ` + "`wait_ms`" + `, following ` + "`next:`" + ` when present. If logcat_status says "backfill in progress", call logcat_status again before using a cursor.
 To keep recording without calls (e.g. a long reproduction), call logcat_status(record_for="30m"); record_for="0" stops.
 All times in parameters and lines are device time (the Android device's clock, in its timezone); responses show device now, host now and the clock offset, and mark device clock jumps.`
 
